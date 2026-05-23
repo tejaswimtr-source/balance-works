@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>WTP & CETP — Balance Works Monitor</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Exo+2:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d1117;--surface:#161b22;--surface2:#21262d;--border:#30363d;
+  --accent:#f0a500;--accent2:#e05c00;--green:#3fb950;--red:#f85149;
+  --blue:#58a6ff;--text:#e6edf3;--muted:#8b949e;--punch:#c084fc;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Exo 2',sans-serif;min-height:100vh;}
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:var(--surface);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+/* LOADER */
+#loader{position:fixed;inset:0;background:var(--bg);z-index:9000;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;}
+#loader .l-ico{font-size:52px;}
+#loader h2{font-family:'Rajdhani',sans-serif;font-size:22px;color:var(--accent);letter-spacing:2px;}
+#loader p{font-size:13px;color:var(--muted);}
+.spinner{width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--accent);
+  border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* TOAST */
+.toast{position:fixed;top:20px;right:20px;z-index:9999;padding:11px 20px;border-radius:10px;
+  font-weight:600;font-size:14px;box-shadow:0 4px 20px rgba(0,0,0,.4);
+  animation:tIn .3s ease;display:none;align-items:center;gap:8px;}
+.toast.show{display:flex;}
+.toast.ok{background:var(--green);color:#fff;}
+.toast.err{background:var(--red);color:#fff;}
+.toast.info{background:var(--blue);color:#fff;}
+@keyframes tIn{from{opacity:0;transform:translateX(50px)}to{opacity:1;transform:none}}
+
+/* HEADER */
+header{background:linear-gradient(135deg,#0d1117,#161b22);border-bottom:2px solid var(--accent);
+  padding:16px 28px;display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;box-shadow:0 4px 24px rgba(240,165,0,.15);}
+.logo{display:flex;align-items:center;gap:14px;}
+.logo-icon{width:44px;height:44px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border-radius:10px;display:flex;align-items:center;justify-content:center;
+  font-size:22px;box-shadow:0 0 16px rgba(240,165,0,.4);}
+.logo h1{font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;letter-spacing:1px;}
+.logo p{font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;}
+.hstats{display:flex;gap:22px;align-items:center;}
+.hstat{text-align:center;}
+.hstat-val{font-family:'Rajdhani',sans-serif;font-size:24px;font-weight:700;line-height:1;}
+.hstat-lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+.sync-badge{display:flex;align-items:center;gap:7px;background:rgba(63,185,80,.1);
+  border:1px solid rgba(63,185,80,.3);border-radius:8px;padding:6px 12px;}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:var(--green);}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+.sync-txt{font-size:12px;color:var(--green);font-weight:600;}
+
+/* MAIN */
+main{padding:22px 28px;max-width:1600px;margin:0 auto;}
+
+/* CARDS */
+.cards{display:flex;gap:14px;margin-bottom:20px;flex-wrap:wrap;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  padding:16px 18px;position:relative;overflow:hidden;flex:1 1 130px;}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.card.c-total::before{background:var(--accent);}
+.card.c-done::before{background:var(--green);}
+.card.c-wip::before{background:var(--blue);}
+.card.c-pending::before{background:var(--red);}
+.card.c-punch::before{background:var(--punch);}
+.card-val{font-family:'Rajdhani',sans-serif;font-size:34px;font-weight:700;line-height:1;}
+.card.c-total .card-val{color:var(--accent);}
+.card.c-done .card-val{color:var(--green);}
+.card.c-wip .card-val{color:var(--blue);}
+.card.c-pending .card-val{color:var(--red);}
+.card-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:4px;}
+
+/* PROGRESS */
+.prog-row{background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  padding:13px 20px;margin-bottom:20px;display:flex;align-items:center;gap:18px;}
+.prog-lbl{font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:600;
+  color:var(--muted);white-space:nowrap;letter-spacing:.5px;}
+.prog-bar{flex:1;height:10px;background:var(--surface2);border-radius:10px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:10px;background:linear-gradient(90deg,var(--accent),var(--green));transition:width .5s;}
+.prog-pct{font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:var(--accent);min-width:50px;text-align:right;}
+
+/* TOOLBAR */
+.toolbar{display:flex;gap:12px;margin-bottom:18px;flex-wrap:wrap;align-items:center;}
+.toolbar input,.toolbar select{background:var(--surface);border:1px solid var(--border);
+  color:var(--text);padding:9px 12px;border-radius:8px;font-family:'Exo 2',sans-serif;
+  font-size:14px;outline:none;transition:border-color .2s;}
+.toolbar input:focus,.toolbar select:focus{border-color:var(--accent);}
+.toolbar input[type=text]{width:260px;}
+.btn{padding:9px 18px;border-radius:8px;font-family:'Rajdhani',sans-serif;font-size:15px;
+  font-weight:600;letter-spacing:.5px;cursor:pointer;border:none;
+  display:inline-flex;align-items:center;gap:7px;transition:all .2s;}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#000;}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(240,165,0,.4);}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border);}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent);}
+.btn-sm{padding:5px 10px;font-size:13px;}
+.btn-del{background:rgba(248,81,73,.15);color:var(--red);border:1px solid var(--red);}
+.btn-del:hover{background:var(--red);color:#fff;}
+
+/* TABLE */
+.tbl-wrap{background:var(--surface);border:1px solid var(--border);border-radius:14px;
+  overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.4);}
+table{width:100%;border-collapse:collapse;}
+thead{background:linear-gradient(90deg,#1a2030,#1e2535);border-bottom:2px solid var(--accent);}
+thead th{padding:13px 14px;font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:600;
+  letter-spacing:1.5px;text-transform:uppercase;color:var(--accent);text-align:left;white-space:nowrap;}
+tbody tr{border-bottom:1px solid var(--border);transition:background .15s;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:rgba(240,165,0,.04);}
+tbody td{padding:12px 14px;font-size:14px;vertical-align:middle;}
+.sl{font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;color:var(--accent);width:55px;}
+.img-thumb{width:88px;height:62px;object-fit:cover;border-radius:7px;
+  border:1px solid var(--border);cursor:pointer;transition:transform .2s;}
+.img-thumb:hover{transform:scale(1.07);}
+.no-img{width:88px;height:62px;border:2px dashed var(--border);border-radius:7px;
+  display:flex;align-items:center;justify-content:center;font-size:11px;
+  color:var(--muted);text-align:center;line-height:1.4;}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;
+  border-radius:20px;font-size:12px;font-weight:600;white-space:nowrap;}
+.badge .dot{width:7px;height:7px;border-radius:50%;display:inline-block;}
+.b-done{background:rgba(63,185,80,.15);color:var(--green);border:1px solid rgba(63,185,80,.3);}
+.b-wip{background:rgba(88,166,255,.15);color:var(--blue);border:1px solid rgba(88,166,255,.3);}
+.b-pending{background:rgba(248,81,73,.15);color:var(--red);border:1px solid rgba(248,81,73,.3);}
+.b-review{background:rgba(210,153,34,.15);color:#d29922;border:1px solid rgba(210,153,34,.3);}
+.empty{text-align:center;padding:60px 32px;color:var(--muted);}
+.empty .ico{font-size:52px;margin-bottom:14px;opacity:.4;}
+.empty h3{font-family:'Rajdhani',sans-serif;font-size:22px;color:var(--text);margin-bottom:8px;}
+
+/* MODAL */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.86);z-index:1000;
+  align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.overlay.open{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  padding:28px;width:560px;max-width:95vw;max-height:92vh;overflow-y:auto;
+  box-shadow:0 24px 64px rgba(0,0,0,.6);animation:mIn .2s ease;}
+@keyframes mIn{from{opacity:0;transform:scale(.96) translateY(10px)}to{opacity:1;transform:none}}
+.modal h2{font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;margin-bottom:20px;}
+.fg{margin-bottom:14px;}
+.fg label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:1px;
+  color:var(--muted);margin-bottom:5px;}
+.fg input,.fg select,.fg textarea{width:100%;background:var(--surface2);
+  border:1px solid var(--border);color:var(--text);padding:10px 12px;border-radius:8px;
+  font-family:'Exo 2',sans-serif;font-size:14px;outline:none;transition:border-color .2s;}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--accent);}
+.fg textarea{resize:vertical;min-height:65px;}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+
+/* IMAGE UPLOAD */
+.upload-label{display:block;border:2px dashed var(--border);border-radius:10px;
+  padding:14px;text-align:center;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;}
+.upload-label:hover{border-color:var(--accent);background:rgba(240,165,0,.03);}
+.upload-label input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.upload-label .u-ico{font-size:24px;}
+.upload-label p{font-size:12px;color:var(--muted);margin-top:5px;}
+.upload-label img.preview{width:100%;height:100px;object-fit:cover;border-radius:7px;display:none;}
+.img-size-note{font-size:11px;color:var(--muted);margin-top:4px;text-align:center;}
+
+/* PWD MODAL */
+.pwd-warn{background:rgba(248,81,73,.08);border:1px solid rgba(248,81,73,.25);
+  border-radius:10px;padding:14px;margin-bottom:18px;font-size:13px;color:var(--muted);line-height:1.5;}
+.pwd-warn strong{color:var(--red);display:block;margin-bottom:4px;font-size:15px;}
+.pwd-wrap{position:relative;}
+.pwd-wrap input{width:100%;background:var(--surface2);border:1px solid var(--border);
+  color:var(--text);padding:11px 42px 11px 14px;border-radius:8px;
+  font-family:'Exo 2',sans-serif;font-size:15px;letter-spacing:3px;outline:none;transition:border-color .2s;}
+.pwd-wrap input.err{border-color:var(--red);animation:shake .3s;}
+.pwd-eye{position:absolute;right:12px;top:50%;transform:translateY(-50%);
+  cursor:pointer;font-size:17px;opacity:.6;user-select:none;}
+.pwd-eye:hover{opacity:1;}
+.pwd-err{color:var(--red);font-size:12px;margin-top:7px;display:none;align-items:center;gap:5px;}
+.pwd-err.show{display:flex;}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.mfooter{display:flex;gap:10px;justify-content:flex-end;margin-top:22px;}
+
+/* LIGHTBOX */
+.lightbox{display:none;position:fixed;inset:0;background:rgba(0,0,0,.96);z-index:2000;
+  align-items:center;justify-content:center;}
+.lightbox.open{display:flex;}
+.lightbox img{max-width:90vw;max-height:85vh;border-radius:10px;}
+.lb-close{position:absolute;top:20px;right:24px;font-size:32px;color:#fff;cursor:pointer;opacity:.7;}
+.lb-close:hover{opacity:1;}
+
+/* PROGRESS BAR FOR UPLOAD */
+.upload-progress{height:4px;background:var(--surface2);border-radius:4px;margin-top:6px;overflow:hidden;display:none;}
+.upload-progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--green));width:0%;transition:width .3s;}
+
+.info-note{background:rgba(88,166,255,.08);border:1px solid rgba(88,166,255,.2);
+  border-radius:8px;padding:10px 14px;font-size:12px;color:var(--muted);margin-top:12px;text-align:right;}
+
+/* ====== TABLET ====== */
+@media(max-width:900px){
+  main{padding:14px 12px;}
+  header{padding:12px 14px;flex-wrap:wrap;gap:10px;}
+  .logo h1{font-size:16px;}
+  .hstat-val{font-size:18px;}
+  .hstats{gap:14px;}
+  .sync-badge{padding:5px 9px;}
+  .sync-txt{font-size:11px;}
+  .cards{gap:10px;}
+  .card{padding:12px 14px;}
+  .card-val{font-size:26px;}
+  .toolbar input[type=text]{width:180px;}
+  .two{grid-template-columns:1fr;}
+  thead th{padding:10px 10px;font-size:11px;}
+  tbody td{padding:9px 10px;font-size:13px;}
+}
+
+/* ====== MOBILE ====== */
+@media(max-width:600px){
+  /* Header — stack logo and stats */
+  header{
+    flex-direction:column;
+    align-items:flex-start;
+    padding:12px 14px;
+    gap:10px;
+  }
+  .logo-icon{width:36px;height:36px;font-size:18px;}
+  .logo h1{font-size:15px;}
+  .logo p{font-size:10px;}
+  .hstats{
+    width:100%;
+    justify-content:space-between;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .hstat-val{font-size:20px;}
+  .hstat-lbl{font-size:9px;}
+  .sync-badge{padding:5px 8px;}
+  .sync-txt{font-size:11px;}
+
+  /* Main padding */
+  main{padding:10px;}
+
+  /* Summary cards — 2 per row on mobile */
+  .cards{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:8px;
+    margin-bottom:12px;
+  }
+  .card{padding:12px 12px;flex:unset;}
+  .card-val{font-size:28px;}
+  .card-lbl{font-size:10px;}
+
+  /* Progress */
+  .prog-row{padding:10px 12px;gap:10px;margin-bottom:12px;}
+  .prog-lbl{font-size:11px;}
+  .prog-pct{font-size:16px;min-width:38px;}
+
+  /* Toolbar — stack vertically */
+  .toolbar{
+    flex-direction:column;
+    align-items:stretch;
+    gap:8px;
+    margin-bottom:12px;
+  }
+  .toolbar input[type=text]{width:100%;}
+  .toolbar select{width:100%;}
+  .toolbar .btn{width:100%;justify-content:center;}
+
+  /* Table — horizontal scroll with fixed first columns */
+  .tbl-wrap{
+    overflow-x:auto;
+    -webkit-overflow-scrolling:touch;
+    border-radius:10px;
+  }
+  table{min-width:700px;}
+  thead th{
+    padding:10px 10px;
+    font-size:10px;
+    letter-spacing:.8px;
+    white-space:nowrap;
+  }
+  tbody td{
+    padding:8px 10px;
+    font-size:12px;
+    vertical-align:middle;
+  }
+  .sl{font-size:15px;width:40px;}
+  .img-thumb{width:64px;height:46px;border-radius:5px;}
+  .no-img{width:64px;height:46px;font-size:10px;border-radius:5px;}
+  .badge{font-size:10px;padding:3px 8px;}
+  .badge .dot{width:5px;height:5px;}
+
+  /* Modal — full screen on mobile */
+  .modal{
+    width:100% !important;
+    max-width:100% !important;
+    max-height:95vh;
+    border-radius:16px 16px 0 0;
+    position:fixed;
+    bottom:0;
+    left:0;
+    right:0;
+    margin:0;
+    padding:20px 16px;
+    animation:slideUp .25s ease;
+  }
+  @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  .overlay{align-items:flex-end;}
+  .modal h2{font-size:18px;margin-bottom:16px;}
+  .fg input,.fg select,.fg textarea{font-size:16px;} /* prevent iOS zoom */
+  .two{grid-template-columns:1fr;}
+  .mfooter{flex-direction:column-reverse;gap:8px;}
+  .mfooter button,.mfooter .btn{width:100%;justify-content:center;}
+
+  /* Lightbox */
+  .lightbox img{max-width:96vw;max-height:80vh;}
+  .lb-close{top:12px;right:14px;font-size:26px;}
+
+  /* Info note */
+  .info-note{font-size:11px;text-align:center;}
+}
+
+/* ====== VERY SMALL PHONES ====== */
+@media(max-width:360px){
+  .cards{grid-template-columns:1fr 1fr;}
+  .card-val{font-size:24px;}
+  .logo h1{font-size:13px;}
+  table{min-width:600px;}
+}
+
+/* ====== PDF PREVIEW MODAL ====== */
+.pdf-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);
+  z-index:3000;flex-direction:column;align-items:center;}
+.pdf-overlay.open{display:flex;}
+.pdf-toolbar{width:100%;background:#1a1a2e;border-bottom:2px solid #e94560;
+  padding:12px 20px;display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;}
+.pdf-toolbar h3{font-family:'Rajdhani',sans-serif;font-size:18px;color:#e94560;letter-spacing:1px;}
+.pdf-toolbar .pdf-actions{display:flex;gap:10px;align-items:center;}
+.pdf-frame{flex:1;width:100%;overflow-y:auto;padding:20px;display:flex;justify-content:center;}
+
+/* ====== PDF REPORT CONTENT (inside iframe/window) ====== */
+#pdf-content{
+  background:#fff;
+  width:210mm;
+  min-height:297mm;
+  padding:15mm 12mm;
+  font-family:'Exo 2',Arial,sans-serif;
+  color:#111;
+  box-shadow:0 0 40px rgba(0,0,0,.5);
+  border-radius:4px;
+}
+.pdf-header{
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:3px solid #f0a500;padding-bottom:12px;margin-bottom:18px;
+}
+.pdf-header-left h1{font-size:20px;font-weight:700;color:#0d1117;letter-spacing:1px;margin:0;}
+.pdf-header-left p{font-size:11px;color:#666;margin:2px 0 0;}
+.pdf-header-right{text-align:right;font-size:11px;color:#666;}
+.pdf-header-right strong{color:#f0a500;font-size:13px;}
+.pdf-summary{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;}
+.pdf-scard{flex:1;min-width:80px;border-radius:8px;padding:10px 12px;text-align:center;}
+.pdf-scard .sv{font-size:24px;font-weight:700;line-height:1;}
+.pdf-scard .sl{font-size:9px;text-transform:uppercase;letter-spacing:1px;margin-top:3px;}
+.pdf-table{width:100%;border-collapse:collapse;font-size:11px;}
+.pdf-table th{background:#0d1117;color:#f0a500;padding:8px 8px;text-align:left;
+  font-size:10px;letter-spacing:1px;text-transform:uppercase;white-space:nowrap;}
+.pdf-table td{padding:7px 8px;border-bottom:1px solid #e8e8e8;vertical-align:middle;}
+.pdf-table tr:nth-child(even) td{background:#f9f9f9;}
+.pdf-table tr:last-child td{border-bottom:none;}
+.pdf-img{width:80px;height:56px;object-fit:cover;border-radius:5px;border:1px solid #ddd;}
+.pdf-no-img{width:80px;height:56px;border:1.5px dashed #ccc;border-radius:5px;
+  display:flex;align-items:center;justify-content:center;font-size:9px;color:#aaa;text-align:center;line-height:1.3;}
+.pdf-badge{display:inline-block;padding:3px 8px;border-radius:10px;font-size:9px;font-weight:600;}
+.pdf-done{background:#d4edda;color:#155724;}
+.pdf-wip{background:#cce5ff;color:#004085;}
+.pdf-pending{background:#f8d7da;color:#721c24;}
+.pdf-review{background:#fff3cd;color:#856404;}
+.pdf-punch{background:#e8d5ff;color:#5a0082;}
+.pdf-footer{margin-top:20px;padding-top:10px;border-top:1px solid #ddd;
+  font-size:9px;color:#999;display:flex;justify-content:space-between;}
+
+@media(max-width:600px){
+  #pdf-content{width:100%;padding:10mm 6mm;}
+  .pdf-frame{padding:10px 4px;}
+  .pdf-toolbar h3{font-size:15px;}
+}
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <div class="l-ico">🏗️</div>
+  <h2>LOADING...</h2>
+  <div class="spinner"></div>
+  <p id="loader-msg">Connecting to Firebase...</p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🏗️</div>
+    <div>
+      <h1>WTP &amp; CETP — BALANCE WORKS</h1>
+      <p>Site Progress Monitor · Live Sync</p>
+    </div>
+  </div>
+  <div class="hstats">
+    <div class="hstat"><div class="hstat-val" id="h-total" style="color:var(--accent)">0</div><div class="hstat-lbl">Total</div></div>
+    <div class="hstat"><div class="hstat-val" id="h-done" style="color:var(--green)">0</div><div class="hstat-lbl">Done</div></div>
+    <div class="sync-badge">
+      <div class="sync-dot" id="sync-dot"></div>
+      <span class="sync-txt" id="sync-txt">Connecting...</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="cards">
+    <div class="card c-total"><div class="card-val" id="sc-total">0</div><div class="card-lbl">Total Works</div></div>
+    <div class="card c-done"><div class="card-val" id="sc-done">0</div><div class="card-lbl">Completed</div></div>
+    <div class="card c-wip"><div class="card-val" id="sc-wip">0</div><div class="card-lbl">In Progress</div></div>
+    <div class="card c-pending"><div class="card-val" id="sc-pending">0</div><div class="card-lbl">Pending</div></div>
+  </div>
+
+  <div class="prog-row">
+    <span class="prog-lbl">OVERALL COMPLETION</span>
+    <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    <span class="prog-pct" id="prog-pct">0%</span>
+  </div>
+
+  <div class="toolbar">
+    <input type="text" id="search" placeholder="🔍  Search description or location...">
+    <select id="filter-status">
+      <option value="">All Status</option>
+      <option>Completed</option><option>In Progress</option>
+      <option>Pending</option><option>Under Review</option>
+    </select>
+    <button class="btn btn-primary" onclick="openAdd()">+ Add Work Item</button>
+    <button class="btn btn-secondary" onclick="exportCSV()">↓ Export CSV</button>
+    <button class="btn btn-secondary" onclick="exportPDF()" style="background:linear-gradient(135deg,#1a1a2e,#16213e);color:#e94560;border:1px solid #e94560;">📄 Download PDF</button>
+  </div>
+
+  <div class="tbl-wrap">
+    <table id="main-table">
+      <thead>
+        <tr>
+          <th>Sl No</th><th>Work Description</th><th>Location / Zone</th>
+          <th>Before Picture</th><th>After Picture</th>
+          <th>Status</th><th>Remarks</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="empty" id="empty-state" style="display:none">
+      <div class="ico">🏗️</div>
+      <h3>No Work Items Yet</h3>
+      <p>Click "+ Add Work Item" to start tracking.</p>
+    </div>
+  </div>
+  <div style="display:none;font-size:11px;color:var(--muted);text-align:center;margin-top:6px;padding:6px;" id="scroll-hint">
+    ← Scroll table sideways to see all columns →
+  </div>
+  <div class="info-note">☁️ Powered by Firebase · Changes sync live to all users instantly</div>
+</main>
+
+<!-- Add/Edit Modal -->
+<div class="overlay" id="item-overlay">
+  <div class="modal">
+    <h2 id="modal-title" style="color:var(--accent)">➕ Add Work Item</h2>
+    <div class="two">
+      <div class="fg"><label>Sl No</label><input type="text" id="f-slno" placeholder="e.g. 1"></div>
+      <div class="fg"><label>Location / Zone</label><input type="text" id="f-loc" placeholder="e.g. Block A"></div>
+    </div>
+    <div class="fg"><label>Work Description *</label>
+      <textarea id="f-desc" rows="3" placeholder="Describe the work item or punch point..."></textarea>
+    </div>
+    <div class="two">
+      <div class="fg">
+        <label>Before Picture</label>
+        <label class="upload-label" id="before-label">
+          <div class="u-ico">📷</div>
+          <p>Click to upload Before photo</p>
+          <img class="preview" id="before-prev" alt="Before">
+          <input type="file" accept="image/*" onchange="handleImg(event,'before')">
+        </label>
+        <div class="upload-progress" id="before-prog"><div class="upload-progress-fill" id="before-prog-fill"></div></div>
+        <div class="img-size-note" id="before-size"></div>
+        <button onclick="clearImg('before')" id="before-clear"
+          style="display:none;font-size:11px;color:var(--red);background:none;border:none;cursor:pointer;margin-top:4px">✕ Remove photo</button>
+      </div>
+      <div class="fg">
+        <label>After Picture</label>
+        <label class="upload-label" id="after-label">
+          <div class="u-ico">📷</div>
+          <p>Click to upload After photo</p>
+          <img class="preview" id="after-prev" alt="After">
+          <input type="file" accept="image/*" onchange="handleImg(event,'after')">
+        </label>
+        <div class="upload-progress" id="after-prog"><div class="upload-progress-fill" id="after-prog-fill"></div></div>
+        <div class="img-size-note" id="after-size"></div>
+        <button onclick="clearImg('after')" id="after-clear"
+          style="display:none;font-size:11px;color:var(--red);background:none;border:none;cursor:pointer;margin-top:4px">✕ Remove photo</button>
+      </div>
+    </div>
+    <div class="two">
+      <div class="fg"><label>Status</label>
+        <select id="f-status">
+          <option>Pending</option><option>In Progress</option>
+          <option>Under Review</option><option>Completed</option>
+        </select>
+      </div>
+      <div class="fg"><label>Target Date</label><input type="date" id="f-date"></div>
+    </div>
+    <div class="fg"><label>Remarks</label>
+      <textarea id="f-remarks" rows="2" placeholder="Additional notes..."></textarea>
+    </div>
+    <div class="mfooter">
+      <button class="btn btn-secondary" onclick="closeOverlay('item-overlay')">Cancel</button>
+      <button class="btn btn-primary" id="save-btn" onclick="saveItem()">💾 Save & Sync</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Password Modal -->
+<div class="overlay" id="pwd-overlay">
+  <div class="modal" style="width:420px">
+    <h2 style="color:var(--red)">🔐 Delete Authorization</h2>
+    <div class="pwd-warn">
+      <strong>⚠️ This action cannot be undone!</strong>
+      Enter the admin password to permanently delete this item.
+    </div>
+    <label style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);display:block;margin-bottom:6px">Admin Password</label>
+    <div class="pwd-wrap">
+      <input type="password" id="pwd-input" placeholder="Enter password"
+        onkeydown="if(event.key==='Enter')confirmDel()" autocomplete="off">
+      <span class="pwd-eye" id="pwd-eye" onclick="togglePwd()">👁️</span>
+    </div>
+    <div class="pwd-err" id="pwd-err">❌ Incorrect password. Access denied.</div>
+    <div class="mfooter">
+      <button class="btn btn-secondary" onclick="closeOverlay('pwd-overlay');pendingDelId=null">Cancel</button>
+      <button onclick="confirmDel()" style="padding:9px 18px;border-radius:8px;border:none;
+        background:var(--red);color:#fff;font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:600;cursor:pointer">
+        🗑️ Delete
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <span class="lb-close">✕</span>
+  <img id="lb-img" src="" alt="">
+</div>
+
+<script>
+// ================================================================
+// FIREBASE CONFIG — balance-works-af31a
+// ================================================================
+const FB_URL = 'https://balance-works-af31a-default-rtdb.firebaseio.com';
+const ADMIN_PWD = 'Rajiv@275';
+
+let items = {};        // keyed by Firebase push ID
+let editingId = null;
+let pendingDelId = null;
+let beforeUrl = null;
+let afterUrl = null;
+
+// ================================================================
+// FIREBASE REST API HELPERS
+// ================================================================
+async function fbGet(path){
+  const r = await fetch(FB_URL + path + '.json?t=' + Date.now());
+  if(!r.ok) throw new Error('GET failed ' + r.status);
+  return r.json();
+}
+
+async function fbPut(path, data){
+  const r = await fetch(FB_URL + path + '.json', {
+    method: 'PUT',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(data)
+  });
+  if(!r.ok) throw new Error('PUT failed ' + r.status);
+  return r.json();
+}
+
+async function fbPatch(path, data){
+  const r = await fetch(FB_URL + path + '.json', {
+    method: 'PATCH',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(data)
+  });
+  if(!r.ok) throw new Error('PATCH failed ' + r.status);
+  return r.json();
+}
+
+async function fbDelete(path){
+  const r = await fetch(FB_URL + path + '.json', { method:'DELETE' });
+  if(!r.ok) throw new Error('DELETE failed ' + r.status);
+  return r.json();
+}
+
+async function fbPush(path, data){
+  const r = await fetch(FB_URL + path + '.json', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(data)
+  });
+  if(!r.ok) throw new Error('POST failed ' + r.status);
+  return r.json(); // returns {name: "-pushId"}
+}
+
+// ================================================================
+// LOAD ALL ITEMS
+// ================================================================
+async function loadAll(silent=false){
+  if(!silent){ setLoader('Connecting to Firebase...'); }
+  setSyncState('syncing');
+  try {
+    const data = await fbGet('/items');
+    items = data || {};
+    setSyncState('ok','Live · ' + new Date().toLocaleTimeString());
+    render();
+    if(!silent) toast('Data loaded ✓','ok');
+  } catch(e){
+    setSyncState('err');
+    toast('Connection failed: ' + e.message, 'err');
+  }
+  hideLoader();
+}
+
+// ================================================================
+// REAL-TIME POLLING (every 8 seconds)
+// ================================================================
+setInterval(()=> loadAll(true), 8000);
+
+// ================================================================
+// IMAGE COMPRESSION — resize + compress to JPEG under 200KB
+// ================================================================
+function compressImage(file){
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const MAX = 1024;
+        let w = img.width, h = img.height;
+        if(w > MAX || h > MAX){
+          if(w >= h){ h = Math.round(h * MAX / w); w = MAX; }
+          else { w = Math.round(w * MAX / h); h = MAX; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+
+        // Try quality levels until under 200KB
+        let q = 0.85;
+        let dataUrl = canvas.toDataURL('image/jpeg', q);
+        while(dataUrl.length > 200000 && q > 0.3){
+          q = Math.round((q - 0.1) * 10) / 10;
+          dataUrl = canvas.toDataURL('image/jpeg', q);
+        }
+        resolve(dataUrl);
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function handleImg(e, side){
+  const file = e.target.files[0]; if(!file) return;
+  // Show progress
+  const progEl = document.getElementById(side+'-prog');
+  const fillEl = document.getElementById(side+'-prog-fill');
+  const sizeEl = document.getElementById(side+'-size');
+  progEl.style.display = 'block';
+  fillEl.style.width = '30%';
+  sizeEl.textContent = 'Compressing...';
+
+  compressImage(file).then(dataUrl => {
+    fillEl.style.width = '100%';
+    const kb = Math.round(dataUrl.length * 0.75 / 1024);
+    sizeEl.textContent = '✓ Compressed to ~' + kb + 'KB';
+    setTimeout(()=>{ progEl.style.display='none'; fillEl.style.width='0%'; }, 1500);
+
+    if(side==='before') beforeUrl = dataUrl;
+    else afterUrl = dataUrl;
+
+    // Show preview
+    const prev = document.getElementById(side+'-prev');
+    const lbl  = document.getElementById(side+'-label');
+    prev.src = dataUrl;
+    prev.style.display = 'block';
+    lbl.querySelector('.u-ico').style.display = 'none';
+    lbl.querySelector('p').style.display = 'none';
+    document.getElementById(side+'-clear').style.display = 'inline';
+  });
+}
+
+function clearImg(side){
+  if(side==='before') beforeUrl=null; else afterUrl=null;
+  const prev = document.getElementById(side+'-prev');
+  const lbl  = document.getElementById(side+'-label');
+  prev.src=''; prev.style.display='none';
+  lbl.querySelector('.u-ico').style.display='';
+  lbl.querySelector('p').style.display='';
+  document.getElementById(side+'-clear').style.display='none';
+  document.getElementById(side+'-size').textContent='';
+}
+
+function setImgPreview(side, url){
+  const prev = document.getElementById(side+'-prev');
+  const lbl  = document.getElementById(side+'-label');
+  if(url){
+    prev.src=url; prev.style.display='block';
+    lbl.querySelector('.u-ico').style.display='none';
+    lbl.querySelector('p').style.display='none';
+    document.getElementById(side+'-clear').style.display='inline';
+    const kb = Math.round(url.length * 0.75 / 1024);
+    document.getElementById(side+'-size').textContent = '~' + kb + 'KB';
+  } else {
+    clearImg(side);
+  }
+}
+
+// ================================================================
+// ADD / EDIT
+// ================================================================
+function openAdd(){
+  editingId=null; beforeUrl=null; afterUrl=null;
+  document.getElementById('modal-title').textContent='➕ Add Work Item';
+  document.getElementById('f-slno').value = Object.keys(items).length + 1;
+  ['f-desc','f-loc','f-remarks'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-status').value='Pending';
+  document.getElementById('f-date').value='';
+  clearImg('before'); clearImg('after');
+  document.getElementById('item-overlay').classList.add('open');
+}
+
+function openEdit(fbId){
+  const it = items[fbId]; if(!it) return;
+  editingId = fbId;
+  beforeUrl = it.before || null;
+  afterUrl  = it.after  || null;
+  document.getElementById('modal-title').textContent='✏️ Edit Work Item';
+  document.getElementById('f-slno').value    = it.slno    || '';
+  document.getElementById('f-desc').value    = it.desc    || '';
+  document.getElementById('f-loc').value     = it.location|| '';
+  document.getElementById('f-status').value  = it.status  || 'Pending';
+  document.getElementById('f-date').value    = it.date    || '';
+  document.getElementById('f-remarks').value = it.remarks || '';
+  setImgPreview('before', it.before || null);
+  setImgPreview('after',  it.after  || null);
+  document.getElementById('item-overlay').classList.add('open');
+}
+
+async function saveItem(){
+  const desc = document.getElementById('f-desc').value.trim();
+  if(!desc){ toast('Work description is required.','err'); return; }
+
+  const payload = {
+    slno:      document.getElementById('f-slno').value.trim(),
+    desc,
+    location:  document.getElementById('f-loc').value.trim(),
+    status:    document.getElementById('f-status').value,
+    date:      document.getElementById('f-date').value,
+    remarks:   document.getElementById('f-remarks').value.trim(),
+    before:    beforeUrl || null,
+    after:     afterUrl  || null,
+    updatedAt: new Date().toISOString()
+  };
+
+  setBtnState('⏳ Saving...');
+  setSyncState('syncing');
+  try {
+    if(editingId){
+      // Update existing record
+      await fbPut('/items/' + editingId, payload);
+      items[editingId] = payload;
+      toast('Updated & synced ✓','ok');
+    } else {
+      // Create new record — Firebase assigns unique ID
+      const res = await fbPush('/items', payload);
+      items[res.name] = payload;
+      toast('Saved & synced ✓','ok');
+    }
+    setSyncState('ok','Live · ' + new Date().toLocaleTimeString());
+    render();
+    closeOverlay('item-overlay');
+  } catch(e){
+    setSyncState('err');
+    toast('Save failed: ' + e.message, 'err');
+  }
+  setBtnState('💾 Save & Sync');
+}
+
+// ================================================================
+// DELETE
+// ================================================================
+function requestDel(fbId){
+  pendingDelId = fbId;
+  document.getElementById('pwd-input').value='';
+  document.getElementById('pwd-err').classList.remove('show');
+  document.getElementById('pwd-input').classList.remove('err');
+  document.getElementById('pwd-overlay').classList.add('open');
+  setTimeout(()=>document.getElementById('pwd-input').focus(),100);
+}
+
+async function confirmDel(){
+  if(document.getElementById('pwd-input').value !== ADMIN_PWD){
+    document.getElementById('pwd-err').classList.add('show');
+    const inp = document.getElementById('pwd-input');
+    inp.classList.add('err');
+    setTimeout(()=>inp.classList.remove('err'),400);
+    inp.value=''; inp.focus(); return;
+  }
+  try {
+    await fbDelete('/items/' + pendingDelId);
+    delete items[pendingDelId];
+    render();
+    closeOverlay('pwd-overlay');
+    pendingDelId=null;
+    toast('Item deleted.','err');
+    setSyncState('ok','Live · ' + new Date().toLocaleTimeString());
+  } catch(e){
+    toast('Delete failed: ' + e.message,'err');
+  }
+}
+
+function togglePwd(){
+  const inp=document.getElementById('pwd-input'), eye=document.getElementById('pwd-eye');
+  inp.type=inp.type==='password'?'text':'password';
+  eye.textContent=inp.type==='password'?'👁️':'🙈';
+}
+
+// ================================================================
+// RENDER
+// ================================================================
+function render(){
+  const s = document.getElementById('search').value.toLowerCase();
+  const f = document.getElementById('filter-status').value;
+
+  const arr = Object.entries(items)
+    .map(([fbId,it])=>({...it, _fbId:fbId}))
+    .filter(it =>
+      (!s || (it.desc||'').toLowerCase().includes(s) || (it.location||'').toLowerCase().includes(s)) &&
+      (!f || it.status === f)
+    )
+    .sort((a,b)=> (Number(a.slno)||0) - (Number(b.slno)||0) || (a.updatedAt||'').localeCompare(b.updatedAt||''));
+
+  const tbody = document.getElementById('tbody');
+  tbody.innerHTML='';
+
+  if(arr.length===0){
+    document.getElementById('empty-state').style.display='block';
+    document.getElementById('main-table').querySelector('thead').style.display=
+      Object.keys(items).length===0?'none':'';
+  } else {
+    document.getElementById('empty-state').style.display='none';
+    document.getElementById('main-table').querySelector('thead').style.display='';
+    arr.forEach((it,i)=>{
+      const tr=document.createElement('tr');
+      tr.innerHTML=`
+        <td class="sl">${esc(it.slno||String(i+1))}</td>
+        <td>
+          <div style="max-width:220px;font-weight:500;line-height:1.4">${esc(it.desc)}</div>
+          ${it.date?`<div style="font-size:11px;color:var(--muted);margin-top:4px">📅 ${esc(it.date)}</div>`:''}
+        </td>
+        <td style="font-size:13px;color:var(--muted)">${esc(it.location||'—')}</td>
+        <td>${imgCell(it.before,'Before')}</td>
+        <td>${imgCell(it.after,'After')}</td>
+        <td>${badge(it.status)}</td>
+        <td style="font-size:13px;color:var(--muted);max-width:180px;line-height:1.4">${esc(it.remarks||'—')}</td>
+        <td style="white-space:nowrap">
+          <button class="btn btn-secondary btn-sm" onclick="openEdit('${it._fbId}')">✏️</button>
+          <button class="btn btn-del btn-sm" onclick="requestDel('${it._fbId}')" style="margin-left:5px">🗑️</button>
+        </td>`;
+      tbody.appendChild(tr);
+    });
+  }
+  updateStats();
+}
+
+function imgCell(url, label){
+  if(url) return `<img src="${url}" class="img-thumb" alt="${label}" onclick="openLightbox(this.src)">`;
+  return `<div class="no-img">No<br>${label}<br>Photo</div>`;
+}
+
+function badge(s){
+  const map={Completed:'b-done','In Progress':'b-wip',Pending:'b-pending','Under Review':'b-review'};
+  const dot={Completed:'#3fb950','In Progress':'#58a6ff',Pending:'#f85149','Under Review':'#d29922'};
+  return `<span class="badge ${map[s]||'b-pending'}"><span class="dot" style="background:${dot[s]||'#f85149'}"></span>${esc(s)}</span>`;
+}
+
+function updateStats(){
+  const vals = Object.values(items);
+  const t=vals.length, d=vals.filter(i=>i.status==='Completed').length,
+        w=vals.filter(i=>i.status==='In Progress').length,
+        p=vals.filter(i=>i.status==='Pending').length,
+        pct=t?Math.round(d/t*100):0;
+  set('h-total',t); set('sc-total',t);
+  set('h-done',d);  set('sc-done',d);
+  set('sc-wip',w); set('sc-pending',p);
+  set('prog-pct',pct+'%');
+  document.getElementById('prog-fill').style.width=pct+'%';
+}
+
+// ================================================================
+// HELPERS
+// ================================================================
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function set(id,v){const e=document.getElementById(id);if(e)e.textContent=v;}
+function closeOverlay(id){document.getElementById(id).classList.remove('open');}
+function setBtnState(t){const b=document.getElementById('save-btn');if(b)b.textContent=t;}
+function hideLoader(){document.getElementById('loader').style.display='none';}
+function setLoader(msg){document.getElementById('loader').style.display='flex';document.getElementById('loader-msg').textContent=msg;}
+function openLightbox(src){document.getElementById('lb-img').src=src;document.getElementById('lightbox').classList.add('open');}
+function closeLightbox(){document.getElementById('lightbox').classList.remove('open');}
+
+function setSyncState(s,msg=''){
+  const dot=document.getElementById('sync-dot'),txt=document.getElementById('sync-txt');
+  if(s==='ok'){dot.style.background='var(--green)';dot.style.animation='';txt.style.color='var(--green)';txt.textContent=msg||'Live';}
+  else if(s==='syncing'){dot.style.background='var(--accent)';dot.style.animation='pulse 1s infinite';txt.style.color='var(--accent)';txt.textContent='Syncing...';}
+  else{dot.style.background='var(--red)';dot.style.animation='';txt.style.color='var(--red)';txt.textContent='Offline';}
+}
+
+let toastTimer;
+function toast(msg,type='ok'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='toast show '+type;
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),3500);
+}
+
+function exportCSV(){
+  const rows=[['Sl No','Work Description','Location','Status','Target Date','Remarks']];
+  Object.values(items).forEach(i=>rows.push([i.slno||'',i.desc,i.location||'',i.status,i.date||'',i.remarks||'']));
+  const csv=rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download='balance_works.csv';a.click();
+}
+
+// ================================================================
+// PDF EXPORT
+// ================================================================
+function exportPDF(){
+  const arr = Object.entries(items)
+    .map(([fbId,it])=>({...it,_fbId:fbId}))
+    .sort((a,b)=>(Number(a.slno)||0)-(Number(b.slno)||0));
+
+  if(arr.length===0){ toast('No items to export.','err'); return; }
+
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+  const timeStr = now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+
+  const vals = Object.values(items);
+  const total=vals.length,
+        done=vals.filter(i=>i.status==='Completed').length,
+        wip=vals.filter(i=>i.status==='In Progress').length,
+        pending=vals.filter(i=>i.status==='Pending').length,
+  
+        pct=total?Math.round(done/total*100):0;
+
+  const badgeCls = {
+    'Completed':'pdf-done','In Progress':'pdf-wip','Pending':'pdf-pending',
+    'Under Review':'pdf-review'
+  };
+
+  const rows = arr.map((it,i) => `
+    <tr>
+      <td style="font-weight:700;color:#f0a500;font-size:14px;text-align:center">${escPdf(it.slno||String(i+1))}</td>
+      <td>
+        <div style="font-weight:600;font-size:11px;line-height:1.4;max-width:160px">${escPdf(it.desc)}</div>
+        ${it.date?`<div style="font-size:9px;color:#888;margin-top:2px">📅 ${escPdf(it.date)}</div>`:''}
+      </td>
+      <td style="font-size:10px;color:#555;max-width:100px">${escPdf(it.location||'—')}</td>
+      <td style="text-align:center">
+        ${it.before
+          ? `<img src="${it.before}" class="pdf-img" alt="Before">`
+          : `<div class="pdf-no-img">No Before<br>Photo</div>`}
+      </td>
+      <td style="text-align:center">
+        ${it.after
+          ? `<img src="${it.after}" class="pdf-img" alt="After">`
+          : `<div class="pdf-no-img">No After<br>Photo</div>`}
+      </td>
+      <td><span class="pdf-badge ${badgeCls[it.status]||'pdf-pending'}">${escPdf(it.status)}</span></td>
+      <td style="font-size:10px;color:#555;max-width:120px;line-height:1.4">${escPdf(it.remarks||'—')}</td>
+    </tr>`).join('');
+
+  const html = `
+    <div class="pdf-header">
+      <div class="pdf-header-left">
+        <h1>🏗️ BALANCE WORKS MONITOR</h1>
+        <p>Punch Points Tracker — Site Progress Report</p>
+      </div>
+      <div class="pdf-header-right">
+        <div>Generated: <strong>${dateStr}</strong> at ${timeStr}</div>
+        <div style="margin-top:4px">Completion: <strong style="color:#f0a500">${pct}%</strong></div>
+      </div>
+    </div>
+
+    <div class="pdf-summary">
+      <div class="pdf-scard" style="background:#fff8e1;border:1px solid #f0a500">
+        <div class="sv" style="color:#f0a500">${total}</div><div class="sl" style="color:#b37800">Total Works</div>
+      </div>
+      <div class="pdf-scard" style="background:#e8f5e9;border:1px solid #3fb950">
+        <div class="sv" style="color:#2d7a3a">${done}</div><div class="sl" style="color:#2d7a3a">Completed</div>
+      </div>
+      <div class="pdf-scard" style="background:#e3f2fd;border:1px solid #58a6ff">
+        <div class="sv" style="color:#1565c0">${wip}</div><div class="sl" style="color:#1565c0">In Progress</div>
+      </div>
+      <div class="pdf-scard" style="background:#fce4ec;border:1px solid #f85149">
+        <div class="sv" style="color:#b71c1c">${pending}</div><div class="sl" style="color:#b71c1c">Pending</div>
+      </div>
+
+    </div>
+
+    <table class="pdf-table">
+      <thead>
+        <tr>
+          <th style="width:40px">Sl No</th>
+          <th style="width:180px">Work Description</th>
+          <th style="width:100px">Location</th>
+          <th style="width:90px;text-align:center">Before</th>
+          <th style="width:90px;text-align:center">After</th>
+          <th style="width:90px">Status</th>
+          <th>Remarks</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+
+    <div class="pdf-footer">
+      <span>Balance Works & Punch Points Monitor</span>
+      <span>Total: ${total} items · ${done} completed · ${pending} pending</span>
+      <span>${dateStr}</span>
+    </div>`;
+
+  document.getElementById('pdf-content').innerHTML = html;
+  document.getElementById('pdf-overlay').classList.add('open');
+}
+
+function escPdf(s){
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function printPDF(){
+  const content = document.getElementById('pdf-content').innerHTML;
+  const win = window.open('','_blank','width=900,height=700');
+  win.document.write(`<!DOCTYPE html><html><head>
+    <meta charset="UTF-8">
+    <title>Balance Works Report</title>
+    <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+      *{margin:0;padding:0;box-sizing:border-box;}
+      body{font-family:'Exo 2',Arial,sans-serif;color:#111;background:#fff;padding:10mm;}
+      .pdf-header{display:flex;align-items:center;justify-content:space-between;
+        border-bottom:3px solid #f0a500;padding-bottom:12px;margin-bottom:18px;}
+      .pdf-header-left h1{font-size:20px;font-weight:700;color:#0d1117;letter-spacing:1px;margin:0;}
+      .pdf-header-left p{font-size:11px;color:#666;margin:2px 0 0;}
+      .pdf-header-right{text-align:right;font-size:11px;color:#666;}
+      .pdf-header-right strong{color:#f0a500;font-size:13px;}
+      .pdf-summary{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;}
+      .pdf-scard{flex:1;min-width:80px;border-radius:8px;padding:10px 12px;text-align:center;}
+      .pdf-scard .sv{font-size:24px;font-weight:700;line-height:1;}
+      .pdf-scard .sl{font-size:9px;text-transform:uppercase;letter-spacing:1px;margin-top:3px;}
+      .pdf-table{width:100%;border-collapse:collapse;font-size:11px;}
+      .pdf-table th{background:#0d1117;color:#f0a500;padding:8px;text-align:left;
+        font-size:10px;letter-spacing:1px;text-transform:uppercase;white-space:nowrap;}
+      .pdf-table td{padding:7px 8px;border-bottom:1px solid #e8e8e8;vertical-align:middle;}
+      .pdf-table tr:nth-child(even) td{background:#f9f9f9;}
+      .pdf-img{width:80px;height:56px;object-fit:cover;border-radius:5px;border:1px solid #ddd;}
+      .pdf-no-img{width:80px;height:56px;border:1.5px dashed #ccc;border-radius:5px;
+        display:flex;align-items:center;justify-content:center;font-size:9px;color:#aaa;
+        text-align:center;line-height:1.3;}
+      .pdf-badge{display:inline-block;padding:3px 8px;border-radius:10px;font-size:9px;font-weight:600;}
+      .pdf-done{background:#d4edda;color:#155724;}
+      .pdf-wip{background:#cce5ff;color:#004085;}
+      .pdf-pending{background:#f8d7da;color:#721c24;}
+      .pdf-review{background:#fff3cd;color:#856404;}
+    
+      .pdf-footer{margin-top:20px;padding-top:10px;border-top:1px solid #ddd;
+        font-size:9px;color:#999;display:flex;justify-content:space-between;}
+      @media print{
+        body{padding:5mm;}
+        @page{size:A4 landscape;margin:10mm;}
+      }
+    </style>
+  </head><body>${content}</body></html>`);
+  win.document.close();
+  win.focus();
+  setTimeout(()=>{ win.print(); }, 800);
+}
+
+// Close overlay on backdrop click
+
+document.querySelectorAll('.overlay').forEach(o=>
+  o.addEventListener('click',e=>{ if(e.target===o) o.classList.remove('open'); })
+);
+document.getElementById('search').addEventListener('input',()=>render());
+document.getElementById('filter-status').addEventListener('change',()=>render());
+
+// ================================================================
+// INIT
+// ================================================================
+loadAll(false);
+</script>
+
+<!-- PDF Preview Modal -->
+<div class="pdf-overlay" id="pdf-overlay">
+  <div class="pdf-toolbar">
+    <h3>📄 PDF REPORT PREVIEW</h3>
+    <div class="pdf-actions">
+      <button onclick="printPDF()" style="padding:8px 18px;border-radius:8px;border:none;
+        background:#e94560;color:#fff;font-family:'Rajdhani',sans-serif;font-size:15px;
+        font-weight:600;cursor:pointer;">🖨️ Print / Save as PDF</button>
+      <button onclick="document.getElementById('pdf-overlay').classList.remove('open')"
+        style="padding:8px 14px;border-radius:8px;border:1px solid #444;background:#21262d;
+        color:#e6edf3;font-family:'Rajdhani',sans-serif;font-size:15px;cursor:pointer;">✕ Close</button>
+    </div>
+  </div>
+  <div class="pdf-frame">
+    <div id="pdf-content"></div>
+  </div>
+</div>
+
+</body>
+</html>
